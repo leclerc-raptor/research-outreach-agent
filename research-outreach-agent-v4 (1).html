@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Outreach Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2026;
+    --border: #2a2d35;
+    --border2: #363a44;
+    --text: #e8eaf0;
+    --text2: #8b90a0;
+    --text3: #555a68;
+    --accent: #4f8ef7;
+    --accent-dim: #1e3a6e;
+    --accent-text: #a8c8ff;
+    --green: #3ecf8e;
+    --green-dim: #0d3a26;
+    --green-text: #7fe8b8;
+    --amber: #f5a623;
+    --amber-dim: #3a2800;
+    --red: #f75f5f;
+    --red-dim: #3a1212;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .shell { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 20px 20px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .sidebar-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .api-section {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  input[type="password"], input[type="text"], input[type="email"], textarea, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 9px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  input::placeholder, textarea::placeholder { color: var(--text3); }
+
+  .api-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    margin-top: 5px;
+    color: var(--text3);
+  }
+  .api-status.ok { color: var(--green); }
+  .api-status.err { color: var(--red); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* Tabs */
+  .sidebar-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 9px 0;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: var(--sans);
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab-btn.active { color: var(--accent-text); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--text2); }
+
+  .tab-content { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+  .tab-content.active { display: flex; }
+
+  /* Prof list tab */
+  .prof-list-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 10px;
+  }
+  .prof-list-wrap::-webkit-scrollbar { width: 4px; }
+  .prof-list-wrap::-webkit-scrollbar-track { background: transparent; }
+  .prof-list-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0 8px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .select-all-btn {
+    font-size: 10px;
+    color: var(--accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--sans);
+    padding: 0;
+  }
+  .select-all-btn:hover { color: var(--accent-text); }
+
+  .prof-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.1s;
+    margin-bottom: 2px;
+    position: relative;
+  }
+  .prof-item:hover { background: var(--surface2); }
+  .prof-item.selected { background: var(--accent-dim); }
+  .prof-item:hover .prof-delete { opacity: 1; }
+
+  .prof-check {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid var(--border2);
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: white;
+    transition: all 0.1s;
+  }
+  .prof-item.selected .prof-check { background: var(--accent); border-color: var(--accent); }
+
+  .prof-info { flex: 1; min-width: 0; }
+  .prof-name { font-size: 12px; font-weight: 500; color: var(--text); line-height: 1.3; }
+  .prof-uni { font-size: 10px; color: var(--accent-text); font-family: var(--mono); margin-top: 1px; }
+  .prof-area { font-size: 11px; color: var(--text2); line-height: 1.4; margin-top: 1px; }
+  .prof-item.selected .prof-name { color: var(--accent-text); }
+
+  .prof-delete {
+    opacity: 0;
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 2px;
+    flex-shrink: 0;
+    line-height: 1;
+    transition: color 0.1s, opacity 0.15s;
+  }
+  .prof-delete:hover { color: var(--red); }
+
+  /* Add professor tab */
+  .add-prof-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+  }
+  .add-prof-wrap::-webkit-scrollbar { width: 4px; }
+  .add-prof-wrap::-webkit-scrollbar-track { background: transparent; }
+  .add-prof-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .form-field { margin-bottom: 12px; }
+  .form-field .field-label { margin-bottom: 5px; }
+  .form-field input { font-family: var(--sans); font-size: 12px; }
+  .form-field textarea { font-family: var(--sans); font-size: 12px; resize: vertical; min-height: 70px; }
+
+  .uni-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .uni-preset {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+    font-family: var(--mono);
+    transition: all 0.1s;
+  }
+  .uni-preset:hover { border-color: var(--accent); color: var(--accent-text); }
+
+  .lookup-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+    font-family: var(--sans);
+    margin-top: 5px;
+    width: 100%;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .lookup-btn:hover { border-color: var(--accent); color: var(--accent-text); }
+  .lookup-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .lookup-results {
+    margin-top: 8px;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .lookup-results.show { display: flex; }
+
+  .lookup-result {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: border-color 0.1s;
+  }
+  .lookup-result:hover { border-color: var(--accent); }
+  .lookup-result.unverified { border-left: 2px solid var(--amber); }
+  .lookup-result.added { opacity: 0.35; cursor: default; }
+  .lookup-result-name { font-size: 12px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .lookup-result-area { font-size: 11px; color: var(--text2); margin-top: 2px; line-height: 1.4; }
+  .lookup-result-email { font-size: 10px; color: var(--text3); font-family: var(--mono); margin-top: 3px; word-break: break-all; }
+  .lookup-result-email.found { color: var(--green-text); }
+  .lookup-result-src {
+    display: inline-block;
+    font-size: 9px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-decoration: none;
+    margin-top: 3px;
+  }
+  .lookup-result-src:hover { color: var(--accent); text-decoration: underline; }
+
+  .tag {
+    font-size: 8px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .tag-ok   { background: var(--green-dim); color: var(--green-text); }
+  .tag-warn { background: var(--amber-dim); color: var(--amber); }
+
+  .lookup-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    padding: 2px 0 4px;
+  }
+  .lookup-summary button {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    color: var(--accent-text);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .lookup-summary button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .lookup-status {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+    margin-top: 6px;
+    line-height: 1.5;
+    display: none;
+  }
+  .lookup-status.show { display: block; }
+
+  .sidebar-footer {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Main content */
+  .main { display: flex; flex-direction: column; }
+
+  .topbar {
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: 20px; }
+  .stats { display: flex; gap: 20px; }
+  .stat { text-align: center; }
+  .stat-val { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--text); line-height: 1; }
+  .stat-label { font-size: 10px; color: var(--text3); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat-val.green { color: var(--green); }
+  .stat-val.amber { color: var(--amber); }
+
+  .progress-wrap { flex: 1; max-width: 180px; }
+  .progress-track { height: 3px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s ease; width: 0%; }
+  .progress-label { font-size: 10px; color: var(--text3); margin-top: 4px; font-family: var(--mono); }
+
+  .btn {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-dim); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .btn-primary:hover { background: #6fa3f9; border-color: #6fa3f9; color: white; }
+
+  .btn-green { background: var(--green-dim); border-color: var(--green); color: var(--green-text); }
+  .btn-green:hover { background: #174d32; }
+
+  .btn-sm { font-size: 11px; padding: 5px 10px; }
+  .btn-full { width: 100%; justify-content: center; }
+
+  .email-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  .email-row {
+    display: grid;
+    grid-template-columns: 32px 1fr auto auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 28px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+    cursor: pointer;
+  }
+  .email-row:hover { background: var(--surface); }
+  .email-row.active { background: var(--accent-dim); border-left: 3px solid var(--accent); padding-left: 25px; }
+
+  .row-idx { font-family: var(--mono); font-size: 11px; color: var(--text3); text-align: right; }
+  .row-info { min-width: 0; }
+  .row-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .row-subject { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-email-addr { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+  .row-uni { font-size: 10px; color: var(--accent-text); font-family: var(--mono); }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 99px;
+    white-space: nowrap;
+    font-family: var(--mono);
+  }
+  .badge-pending { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+  .badge-gen { background: var(--accent-dim); color: var(--accent-text); border: 1px solid var(--accent); }
+  .badge-ready { background: var(--green-dim); color: var(--green-text); border: 1px solid var(--green); }
+  .badge-sent { background: #1a3a1a; color: #7fe87f; border: 1px solid #3ecf3e; }
+  .badge-err { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+
+  .pulse { animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .preview-panel {
+    position: fixed;
+    right: 0; top: 0; bottom: 0;
+    width: 520px;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+    z-index: 100;
+  }
+  .preview-panel.open { transform: translateX(0); }
+
+  .preview-header {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .preview-title { font-size: 15px; font-weight: 500; color: var(--text); }
+  .preview-subtitle { font-size: 12px; color: var(--text2); margin-top: 2px; font-family: var(--mono); }
+  .preview-uni { font-size: 11px; color: var(--accent-text); font-family: var(--mono); margin-top: 1px; }
+
+  .preview-close {
+    background: none; border: none; color: var(--text3); cursor: pointer;
+    font-size: 18px; padding: 0; line-height: 1; flex-shrink: 0;
+  }
+  .preview-close:hover { color: var(--text); }
+
+  .preview-meta {
+    padding: 10px 22px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+  .meta-row { display: flex; gap: 8px; margin-bottom: 3px; }
+  .meta-key { color: var(--text3); width: 56px; flex-shrink: 0; }
+  .meta-val { color: var(--text2); }
+
+  .subject-edit { padding: 10px 22px; border-bottom: 1px solid var(--border); }
+  .subject-edit input { font-family: var(--sans); font-size: 13px; font-weight: 500; }
+
+  .body-edit {
+    flex: 1; padding: 14px 22px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .body-edit textarea {
+    flex: 1; font-family: var(--sans); font-size: 13px; line-height: 1.7; resize: none;
+    border-radius: 6px; height: 100%;
+  }
+
+  .preview-footer {
+    padding: 14px 22px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+  }
+
+  .empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text3);
+    padding: 48px;
+    text-align: center;
+  }
+  .empty-icon { font-size: 32px; opacity: 0.4; }
+  .empty-title { font-size: 16px; font-weight: 500; color: var(--text2); }
+  .empty-sub { font-size: 13px; max-width: 300px; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 13px;
+    color: var(--text);
+    transition: transform 0.3s ease;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: var(--green); color: var(--green-text); }
+  .toast.error { border-color: var(--red); color: var(--red); }
+
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; }
+  .overlay.show { display: block; }
+
+  .email-list::-webkit-scrollbar { width: 4px; }
+  .email-list::-webkit-scrollbar-track { background: transparent; }
+  .email-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .divider {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 8px 4px;
+    margin-top: 6px;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border: 1.5px solid var(--accent);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Tracker */
+  .tracker-shell { display: flex; flex-direction: column; height: 100%; }
+  .tracker-topbar { padding: 16px 28px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .tracker-stats { display: flex; gap: 12px; padding: 12px 28px 0; flex-wrap: wrap; }
+  .tstat { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; text-align: center; }
+  .tstat-val { font-family: var(--mono); font-size: 18px; font-weight: 500; }
+  .tstat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+  .tstat-val.c-waiting { color: var(--amber); }
+  .tstat-val.c-talking { color: var(--accent-text); }
+  .tstat-val.c-accepted { color: var(--green); }
+  .tracker-filters { padding: 10px 28px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-pill {
+    font-size: 11px; padding: 4px 10px; border-radius: 99px;
+    border: 1px solid var(--border2); background: var(--surface2);
+    color: var(--text2); cursor: pointer; font-family: var(--mono);
+    transition: all 0.1s;
+  }
+  .filter-pill:hover { border-color: var(--accent); color: var(--accent-text); }
+  .filter-pill.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent-text); }
+  .tracker-table-wrap { flex: 1; overflow-y: auto; padding: 0 28px 80px; }
+  .tracker-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tracker-table th { text-align: left; font-size: 10px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .tracker-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .tracker-table tr:hover td { background: var(--surface); }
+  .status-select {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 4px;
+    color: var(--text); font-size: 11px; padding: 3px 6px; font-family: var(--mono);
+    cursor: pointer; outline: none;
+  }
+  .status-select.s-emailed { border-color: var(--text3); color: var(--text3); }
+  .status-select.s-waiting { border-color: var(--amber); color: var(--amber); }
+  .status-select.s-talking { border-color: var(--accent); color: var(--accent-text); }
+  .status-select.s-accepted { border-color: var(--green); color: var(--green-text); }
+  .status-select.s-declined { border-color: var(--red); color: var(--red); }
+  .notes-input {
+    background: transparent; border: none; color: var(--text2); font-size: 12px;
+    font-family: var(--sans); width: 100%; outline: none; padding: 0;
+  }
+  .notes-input:focus { border-bottom: 1px solid var(--accent); }
+  .tracker-table-wrap::-webkit-scrollbar { width: 4px; }
+  .tracker-table-wrap::-webkit-scrollbar-track { background: transparent; }
+  .tracker-table-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* Profile tab */
+  .profile-wrap {
+    flex: 1; overflow-y: auto; padding: 14px 16px;
+  }
+  .profile-wrap::-webkit-scrollbar { width: 4px; }
+  .profile-wrap::-webkit-scrollbar-track { background: transparent; }
+  .profile-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .profile-complete-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 500; padding: 3px 8px;
+    border-radius: 99px; margin-bottom: 12px;
+    border: 1px solid var(--border2); color: var(--text3);
+    font-family: var(--mono);
+  }
+  .profile-complete-badge.done { border-color: var(--green); color: var(--green-text); background: var(--green-dim); }
+  .profile-complete-badge.warn { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+
+  .profile-view { display: flex; flex-direction: column; gap: 10px; }
+  .profile-field-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .profile-field-key { font-size: 10px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 3px; }
+  .profile-field-val { font-size: 12px; color: var(--text); line-height: 1.5; white-space: pre-wrap; }
+  .profile-field-val.empty { color: var(--text3); font-style: italic; }
+
+  .field-selector-group { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 5px; }
+  .field-selector-group select { flex: 1; }
+
+  .sidebar-tabs { overflow-x: auto; }
+  .sidebar-tabs::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">Outreach Agent v4</div>
+      <div class="sidebar-title">Research Email Generator</div>
+    </div>
+
+    <div class="api-section">
+      <div class="field-label">Anthropic API Key</div>
+      <input type="password" id="api-key" placeholder="sk-ant-..." oninput="checkKey()" />
+      <div class="api-status" id="api-status">
+        <span class="dot"></span> Enter your key to begin
+      </div>
+    </div>
+
+    <div class="sidebar-tabs">
+      <button class="tab-btn active" onclick="switchTab('list')">Professors</button>
+      <button class="tab-btn" onclick="switchTab('add')">+ Add New</button>
+      <button class="tab-btn" onclick="switchTab('profile')" id="tab-btn-profile">My Profile</button>
+      <button class="tab-btn" onclick="switchTab('tracker')">Tracker</button>
+    </div>
+
+    <!-- Tab: Professor List -->
+    <div class="tab-content active" id="tab-list">
+      <div class="prof-list-wrap">
+        <div class="section-label">
+          <span id="prof-count-label">0 professors</span>
+          <button class="select-all-btn" onclick="toggleAll()">select all</button>
+        </div>
+        <div id="prof-list"></div>
+      </div>
+    </div>
+
+
+    <!-- Tab: Tracker -->
+    <div class="tab-content" id="tab-tracker">
+      <div class="add-prof-wrap" style="padding:10px 12px;">
+
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:12px;">
+          <div class="field-label" style="margin-bottom:5px;color:var(--accent-text);">Gmail Sync</div>
+          <p style="font-size:11px;color:var(--text3);line-height:1.5;margin-bottom:8px;">Scans your Gmail for threads with tracked professors and auto-updates their status.</p>
+          <div style="font-size:10px;color:var(--text3);font-family:var(--mono);line-height:1.6;">
+            &#8226; No reply &#8594; <span style="color:var(--amber);">Waiting</span><br>
+            &#8226; They replied &#8594; <span style="color:var(--accent-text);">In Talks</span><br>
+            &#8226; Positive keywords &#8594; <span style="color:var(--green-text);">Accepted</span>
+          </div>
+        </div>
+
+        <div class="field-label" style="margin-bottom:8px;">Import saved tracker</div>
+        <div style="display:flex;gap:6px;margin-bottom:12px;">
+          <input type="text" id="import-json" placeholder="Paste exported JSON here…" style="flex:1;font-size:11px;" />
+          <button class="btn btn-sm" onclick="importTracker()">Import</button>
+        </div>
+        <button class="btn btn-sm" style="width:100%;justify-content:center;margin-bottom:4px;" onclick="exportTracker()">Export tracker JSON</button>
+      </div>
+    </div>
+    <!-- Tab: My Profile -->
+    <div class="tab-content" id="tab-profile">
+      <div class="profile-wrap" id="profile-wrap">
+        <!-- Filled by renderProfile() -->
+      </div>
+    </div>
+
+    <!-- Tab: Add Professor -->
+    <div class="tab-content" id="tab-add">
+      <div class="add-prof-wrap">
+        <div class="form-field">
+          <div class="field-label">University</div>
+          <div class="uni-presets" id="uni-presets">
+            <div class="uni-preset" onclick="setUni('MIT')">MIT</div>
+            <div class="uni-preset" onclick="setUni('Stanford')">Stanford</div>
+            <div class="uni-preset" onclick="setUni('Caltech')">Caltech</div>
+            <div class="uni-preset" onclick="setUni('Georgia Tech')">Georgia Tech</div>
+            <div class="uni-preset" onclick="setUni('Purdue')">Purdue</div>
+            <div class="uni-preset" onclick="setUni('UT Austin')">UT Austin</div>
+            <div class="uni-preset" onclick="setUni('Cornell')">Cornell</div>
+            <div class="uni-preset" onclick="setUni('Princeton')">Princeton</div>
+          </div>
+          <input type="text" id="new-uni" placeholder="University name…" oninput="updateLookupBtn()" />
+        </div>
+
+        <div class="form-field">
+          <div class="field-label">Professor Name</div>
+          <input type="text" id="new-name" placeholder="Dr. Jane Smith" />
+        </div>
+
+        <div class="form-field">
+          <div class="field-label">Email</div>
+          <input type="email" id="new-email" placeholder="jsmith@university.edu" />
+        </div>
+
+        <div class="form-field">
+          <div class="field-label">Research Area</div>
+          <textarea id="new-area" placeholder="e.g. Machine learning for medical imaging, computer vision, model interpretability…"></textarea>
+        </div>
+
+        <button class="btn btn-primary btn-full" onclick="addProfessor()" style="margin-bottom:12px;">
+          Add Professor
+        </button>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px;">
+          <div class="field-label" style="margin-bottom:8px;">AI Lookup (uses API key)</div>
+          <p style="font-size:11px; color:var(--text3); margin-bottom:8px; line-height:1.5;">Enter a university above. Claude searches the department's faculty directory and pulls emails <em>off the page</em> — anything it can't source is marked, never guessed.</p>
+          <button class="lookup-btn" id="lookup-btn" onclick="lookupProfessors()" disabled>
+            <span class="spinner" id="lookup-spinner" style="display:none;"></span>
+            <span id="lookup-btn-text">Find professors at this university</span>
+          </button>
+          <div class="lookup-status" id="lookup-status"></div>
+          <div class="lookup-results" id="lookup-results"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-primary btn-full" id="gen-btn" onclick="startGeneration()" disabled>
+        Generate Drafts
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-val" id="stat-total">0</div>
+            <div class="stat-label">Selected</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val amber" id="stat-gen">0</div>
+            <div class="stat-label">Generated</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val green" id="stat-sent">0</div>
+            <div class="stat-label">Drafted</div>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+          <div class="progress-label" id="progress-label">0 / 0</div>
+        </div>
+      </div>
+      <button class="btn" onclick="draftAll()" id="draft-all-btn" disabled>
+        Save All to Gmail Drafts
+      </button>
+    </div>
+
+    <div id="list-area" class="email-list">
+      <div class="empty">
+        <div class="empty-icon">✉</div>
+        <div class="empty-title">No emails yet</div>
+        <div class="empty-sub">Complete your profile, enter your API key, select professors, then click Generate Drafts</div>
+      </div>
+    </div>
+
+    <!-- Tracker main panel -->
+    <div id="tracker-panel" class="tracker-shell" style="display:none;">
+      <div class="tracker-topbar">
+        <button class="btn btn-sm" onclick="addSelectedToTracker()">+ Add Generated Emails</button>
+        <button class="btn btn-sm btn-green" id="gmail-sync-btn" onclick="syncFromGmail()">
+          <span id="gmail-sync-icon">⟳</span> Sync from Gmail
+        </button>
+        <div id="gmail-sync-status" style="font-size:11px;color:var(--text3);font-family:var(--mono);"></div>
+      </div>
+      <div class="tracker-stats">
+        <div class="tstat"><div class="tstat-val" id="ts-total">0</div><div class="tstat-label">Total</div></div>
+        <div class="tstat"><div class="tstat-val" id="ts-emailed">0</div><div class="tstat-label">Emailed</div></div>
+        <div class="tstat"><div class="tstat-val c-waiting" id="ts-waiting">0</div><div class="tstat-label">Waiting</div></div>
+        <div class="tstat"><div class="tstat-val c-talking" id="ts-talking">0</div><div class="tstat-label">In Talks</div></div>
+        <div class="tstat"><div class="tstat-val c-accepted" id="ts-accepted">0</div><div class="tstat-label">Accepted</div></div>
+      </div>
+      <div class="tracker-filters" id="tracker-filters"></div>
+      <div class="tracker-table-wrap">
+        <table class="tracker-table">
+          <thead><tr>
+            <th>Professor</th><th>University</th><th>Status</th><th>Notes</th><th></th>
+          </tr></thead>
+          <tbody id="tracker-tbody">
+            <tr><td colspan="5" style="color:var(--text3);text-align:center;padding:32px;">No professors tracked yet. Generate emails and click "+ Add Generated Emails".</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closePreview()"></div>
+<div class="preview-panel" id="preview-panel">
+  <div class="preview-header">
+    <div>
+      <div class="preview-title" id="preview-name">—</div>
+      <div class="preview-uni" id="preview-uni">—</div>
+      <div class="preview-subtitle" id="preview-email-addr">—</div>
+    </div>
+    <button class="preview-close" onclick="closePreview()">✕</button>
+  </div>
+  <div class="preview-meta">
+    <div class="meta-row"><span class="meta-key">To:</span><span class="meta-val" id="pmeta-to">—</span></div>
+    <div class="meta-row"><span class="meta-key">Area:</span><span class="meta-val" id="pmeta-area">—</span></div>
+  </div>
+  <div class="subject-edit">
+    <div class="field-label">Subject</div>
+    <input type="text" id="preview-subject" />
+  </div>
+  <div class="body-edit">
+    <div class="field-label" style="margin-bottom:8px;">Body</div>
+    <textarea id="preview-body" spellcheck="true"></textarea>
+  </div>
+  <div class="preview-footer" style="flex-direction:column; gap:8px;">
+    <div style="display:flex; flex-direction:column; gap:5px; width:100%;">
+      <div class="field-label">Regenerate with custom instructions (optional)</div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="regen-instructions" placeholder="e.g. lead with my lab experience, make it shorter…" style="flex:1; font-family:var(--sans); font-size:12px;" />
+        <button class="btn" onclick="regenerateCurrent()">Regenerate</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-green" onclick="draftCurrent()">Save to Gmail Drafts</button>
+      <button class="btn btn-sm" onclick="closePreview()" style="margin-left:auto;">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_PROFESSORS = [
+  // Intentionally empty. Use the AI Lookup panel to populate this from a
+  // university's own faculty directory, or add professors manually.
+];
+
+// ── Profile ───────────────────────────────────────────────────────────────────
+const FIELD_OPTIONS = [
+  'Aerospace Engineering',
+  'Mechanical Engineering',
+  'Electrical Engineering',
+  'Computer Science',
+  'Chemical Engineering',
+  'Civil Engineering',
+  'Biomedical Engineering',
+  'Physics',
+  'Mathematics',
+  'Materials Science',
+  'Environmental Science',
+  'Neuroscience',
+  'Biology',
+  'Chemistry',
+  'Economics',
+  'Political Science',
+  'Psychology',
+  'Architecture',
+  'Other (specify below)'
+];
+
+const PROFILE_FIELDS = [
+  { id: 'name',        label: 'Your Name',              placeholder: 'e.g. Alex Johnson',                    type: 'text',     required: true },
+  { id: 'school',      label: 'School / Institution',   placeholder: 'e.g. Lincoln High School',             type: 'text',     required: true },
+  { id: 'year',        label: 'Year / Grade',           placeholder: 'e.g. Junior (11th grade), Senior…',    type: 'text',     required: true },
+  { id: 'field',       label: 'Field of Interest',      placeholder: '',                                      type: 'field',    required: true },
+  { id: 'ask',         label: 'What are you asking for?', placeholder: 'e.g. A summer research opportunity in the professor\'s lab', type: 'text', required: true },
+  { id: 'credentials', label: 'Key Credentials & Activities', placeholder: 'List your most relevant projects, awards, clubs, jobs, or experiences. One per line works well.\ne.g.\n- Team lead on a competitive robotics team — autonomous control software\n- Built and instrumented a small test rig for a physics project\n- Two years of independent coursework in the field\n- Science olympiad, regional finalist', type: 'textarea', required: true },
+  { id: 'academics',   label: 'Academic Highlights',    placeholder: 'e.g. Strong grades in physics, chemistry, and calculus. Completed coursework beyond the standard track.', type: 'textarea', required: false },
+  { id: 'background',  label: 'Personal Background / Origin Story', placeholder: 'What sparked your interest in this field? Any formative experiences, upbringing, or context that shaped your direction.', type: 'textarea', required: false },
+  { id: 'goal',        label: 'Long-term Goal',         placeholder: 'e.g. Work in research and development in this field', type: 'text', required: false },
+  { id: 'extra',       label: 'Anything Else to Include', placeholder: 'Any other context you want included in emails (optional)', type: 'textarea', required: false }
+];
+
+let userProfile = {};
+let profileEditMode = false;
+
+function loadProfile() {
+  try {
+    const saved = localStorage.getItem('profagent_profile');
+    if (saved) userProfile = JSON.parse(saved);
+  } catch(e) { userProfile = {}; }
+}
+
+function saveProfile() {
+  try { localStorage.setItem('profagent_profile', JSON.stringify(userProfile)); } catch(e) {}
+}
+
+function isProfileComplete() {
+  return PROFILE_FIELDS.filter(f => f.required).every(f => (userProfile[f.id] || '').trim().length > 0);
+}
+
+function renderProfile() {
+  const wrap = document.getElementById('profile-wrap');
+  if (!wrap) return;
+
+  const complete = isProfileComplete();
+
+  if (!profileEditMode && complete) {
+    // View mode
+    let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <span class="profile-complete-badge done">✓ Profile complete</span>
+      <button class="btn btn-sm" onclick="enterProfileEdit()">Edit</button>
+    </div>
+    <div class="profile-view">`;
+    for (const f of PROFILE_FIELDS) {
+      const val = (userProfile[f.id] || '').trim();
+      if (!val && !f.required) continue;
+      html += `<div class="profile-field-card">
+        <div class="profile-field-key">${f.label}</div>
+        <div class="profile-field-val ${val ? '' : 'empty'}">${val ? escHtml(val) : 'Not set'}</div>
+      </div>`;
+    }
+    html += `</div>`;
+    wrap.innerHTML = html;
+  } else {
+    // Edit / setup mode
+    const statusHtml = complete
+      ? `<span class="profile-complete-badge done">✓ Profile complete — editing</span>`
+      : `<span class="profile-complete-badge warn">⚠ Complete required fields to generate emails</span>`;
+
+    let html = `<div style="margin-bottom:12px;">${statusHtml}</div>`;
+
+    for (const f of PROFILE_FIELDS) {
+      html += `<div class="form-field">
+        <div class="field-label">${f.label}${f.required ? ' <span style="color:var(--red);font-size:10px;">*</span>' : ''}</div>`;
+
+      if (f.type === 'field') {
+        const currentVal = userProfile[f.id] || '';
+        const isCustom = currentVal && !FIELD_OPTIONS.slice(0, -1).includes(currentVal);
+        html += `<select id="profile-field-select" onchange="onFieldSelectChange(this.value)" style="margin-bottom:5px;">
+          <option value="">— Select a field —</option>
+          ${FIELD_OPTIONS.map(o => `<option value="${o}" ${(isCustom ? 'Other (specify below)' : currentVal) === o ? 'selected' : ''}>${o}</option>`).join('')}
+        </select>
+        <input type="text" id="profile-field-custom" placeholder="Specify your field…"
+          style="display:${(isCustom || currentVal === '') ? 'block' : 'none'};"
+          value="${isCustom ? escHtml(currentVal) : ''}"
+          oninput="userProfile['field'] = this.value.trim()" />`;
+      } else if (f.type === 'textarea') {
+        html += `<textarea id="profile-${f.id}" placeholder="${escHtml(f.placeholder)}" style="min-height:${f.id === 'credentials' ? '120px' : '70px'};"
+          oninput="userProfile['${f.id}'] = this.value.trim()">${escHtml(userProfile[f.id] || '')}</textarea>`;
+      } else {
+        html += `<input type="text" id="profile-${f.id}" placeholder="${escHtml(f.placeholder)}"
+          value="${escHtml(userProfile[f.id] || '')}"
+          oninput="userProfile['${f.id}'] = this.value.trim()" />`;
+      }
+      html += `</div>`;
+    }
+
+    html += `<button class="btn btn-primary btn-full" onclick="saveProfileForm()" style="margin-top:4px;margin-bottom:16px;">Save Profile</button>`;
+    wrap.innerHTML = html;
+  }
+}
+
+function onFieldSelectChange(val) {
+  const customInput = document.getElementById('profile-field-custom');
+  if (val === 'Other (specify below)' || val === '') {
+    customInput.style.display = 'block';
+    userProfile['field'] = val === 'Other (specify below)' ? (customInput.value.trim() || '') : '';
+  } else {
+    customInput.style.display = 'none';
+    userProfile['field'] = val;
+  }
+}
+
+function enterProfileEdit() {
+  profileEditMode = true;
+  renderProfile();
+}
+
+function saveProfileForm() {
+  // Sync field value (select + optional custom)
+  const sel = document.getElementById('profile-field-select');
+  const custom = document.getElementById('profile-field-custom');
+  if (sel) {
+    if (sel.value === 'Other (specify below)') {
+      userProfile['field'] = custom ? custom.value.trim() : '';
+    } else {
+      userProfile['field'] = sel.value;
+    }
+  }
+  saveProfile();
+  profileEditMode = false;
+  renderProfile();
+  updateGenBtn();
+  updateProfileTabIndicator();
+  showToast('Profile saved!', 'success');
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Dynamic prompts from profile ─────────────────────────────────────────────
+function buildStudentBio() {
+  const p = userProfile;
+  const name = p.name || 'the student';
+  const school = p.school || 'their school';
+  const year = p.year || '';
+  const field = p.field || 'research';
+  const ask = p.ask || 'a research opportunity';
+  const creds = p.credentials || '';
+  const academics = p.academics || '';
+  const background = p.background || '';
+  const goal = p.goal || '';
+  const extra = p.extra || '';
+
+  let bio = `Student: ${name}${year ? ', ' + year : ''}${school ? ' at ' + school : ''}\n`;
+  if (academics) bio += `\nAcademics: ${academics}\n`;
+  if (background) bio += `\nBackground: ${background}\n`;
+  if (creds) bio += `\nCredentials & Activities:\n${creds}\n`;
+  if (goal) bio += `\nLong-term goal: ${goal}\n`;
+  if (extra) bio += `\nAdditional context: ${extra}\n`;
+  bio += `\nAsk: ${ask}`;
+  return bio;
+}
+
+function buildSystemPrompt() {
+  const p = userProfile;
+  const name = (p.name || 'the student').split(' ')[0];
+  const school = p.school || 'their school';
+  const year = p.year || 'student';
+  const field = p.field || 'research';
+  const ask = p.ask || 'a research opportunity';
+  const creds = p.credentials || '';
+
+  return `You write cold emails from a ${year} at ${school} to professors requesting ${ask}.
+
+The student's name is ${name}. Their field of interest is ${field}.
+
+Rules:
+- 150-200 words MAX. Professors are busy. Short = respectful.
+- First sentence: a brief natural intro — "Hi, I'm ${name}, a ${year} at ${school}, and I'm looking for ${ask}."
+- Second sentence: reference something specific about the professor's actual research — show you've read their work.
+- Then briefly introduce the student with 3-4 credentials drawn from the list below, selected for relevance to the professor's research area:
+${creds ? creds : '(use background from the student bio)'}
+- Pick credentials most relevant to the professor's research. Vary which ones you lead with based on the professor's area.
+- Sound like a driven, curious student — not a polished adult.
+- Never use: "I am writing to express my interest", "I came across your profile", "I would be honored", "esteemed"
+- Sign off: ${name} (first name only)
+
+Return ONLY valid JSON, no markdown, no extra text:
+{"subject": "...", "body": "..."}`;
+}
+
+function buildDiscoverySystem() {
+  const field = userProfile.field || 'aerospace engineering';
+  return `You build a verified roster of faculty at ONE university for a student seeking research opportunities. You have a web_search tool. Use it. You have no reliable memory of faculty rosters or email addresses — treat anything you "remember" as a lead to check, never as an answer.
+
+FIELD OF INTEREST: ${field}
+
+METHOD
+1. Find the faculty directory page for the department most relevant to the field. Start with the obvious department, then widen to adjacent ones (e.g. aerospace -> mechanical -> applied physics -> ECE) until you have enough people.
+2. Directory pages usually list names, research areas, and often emails all at once. Harvest everything visible there. This is the cheap path — exhaust it before doing anything else.
+3. Only search an individual faculty page when the directory gave you a name but no email and you still have search budget. Prioritise the people whose research overlaps the field most.
+4. Prefer department-hosted pages (.edu) over aggregators, ResearchGate, or LinkedIn.
+
+EMAIL RULES — this is the entire point of the task
+- Record an address only if it appeared on a page you actually retrieved in this session.
+- De-obfuscating what you saw is fine: "jsmith [at] uni dot edu" -> jsmith@uni.edu. That still counts as seen.
+- NEVER construct an address from a naming convention. Never adapt a colleague's address by swapping the name. Never emit a plausible-looking address to fill a slot.
+- If you did not see it, write "email": null and "source": null. Nulls are the correct, useful answer — a second pass will chase them. A fabricated address is the worst possible output, because the student sends a real cold email into a void and never learns why nobody replied.
+
+SELECTION
+- Include people whose work genuinely overlaps ${field}. Emeritus or adjunct only if the overlap is strong.
+- Aim for ${LOOKUP_TARGET} professors. Real people with null emails beat padding the list with invented ones.
+
+OUTPUT
+Return ONLY a JSON array. No preamble, no commentary, no markdown fences.
+[{"name":"Jane Q. Smith","email":"jqs@uni.edu or null","area":"specific, max 14 words","source":"exact URL the email came from, or null"}]
+Keep every "area" under 14 words — terse and specific beats a paragraph.`;
+}
+
+function buildVerifySystem() {
+  return `Find one professor's official university email address. Use web_search.
+
+Try their department faculty page or their personal lab page. Take the address only from a page you actually retrieved. De-obfuscating "name [at] uni.edu" into a normal address is fine; inventing one from a naming pattern is not.
+
+If you cannot find it, return null. Null is the correct answer — a guessed address is a failure, not a fallback.
+
+Output JSON only, nothing else: {"email":"addr@uni.edu or null","source":"URL or null"}`;
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+let professors = [...DEFAULT_PROFESSORS];
+let selected = new Set();
+let emails = {};
+let currentIdx = null;
+let sentCount = 0;
+let generating = false;
+let emailedProfEmails = new Set();
+let trackerData = [];
+let trackerFilterStatus = 'all';
+let trackerFilterUni = 'all';
+
+// ── Persistence ──────────────────────────────────────────────────────────────
+function saveState() {
+  try {
+    localStorage.setItem('profagent_professors', JSON.stringify(professors));
+    localStorage.setItem('profagent_tracker', JSON.stringify(trackerData));
+    localStorage.setItem('profagent_emailed', JSON.stringify([...emailedProfEmails]));
+  } catch(e) { console.warn('Save failed:', e); }
+}
+
+function loadState() {
+  try {
+    const savedProfs = localStorage.getItem('profagent_professors');
+    if (savedProfs) professors = JSON.parse(savedProfs);
+    const savedTracker = localStorage.getItem('profagent_tracker');
+    if (savedTracker) trackerData = JSON.parse(savedTracker);
+    const savedEmailed = localStorage.getItem('profagent_emailed');
+    if (savedEmailed) emailedProfEmails = new Set(JSON.parse(savedEmailed));
+  } catch(e) { console.warn('Load failed:', e); }
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+function init() {
+  loadProfile();
+  loadState();
+  renderProfList();
+  renderTracker();
+  updateStats();
+  renderProfile();
+  // If profile is incomplete, open profile tab automatically
+  if (!isProfileComplete()) {
+    switchTab('profile');
+  }
+  // Highlight profile tab button if incomplete
+  updateProfileTabIndicator();
+}
+
+function updateProfileTabIndicator() {
+  const btn = document.getElementById('tab-btn-profile');
+  if (!btn) return;
+  if (!isProfileComplete()) {
+    btn.style.color = 'var(--amber)';
+    btn.textContent = 'My Profile ●';
+  } else {
+    btn.style.color = '';
+    btn.textContent = 'My Profile';
+  }
+}
+
+function switchTab(tab) {
+  const tabNames = ['list', 'add', 'profile', 'tracker'];
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', tabNames[i] === tab);
+  });
+  document.getElementById('tab-list').classList.toggle('active', tab === 'list');
+  document.getElementById('tab-add').classList.toggle('active', tab === 'add');
+  document.getElementById('tab-profile').classList.toggle('active', tab === 'profile');
+  const trackerTab = document.getElementById('tab-tracker');
+  if (trackerTab) trackerTab.classList.toggle('active', tab === 'tracker');
+  // Show/hide tracker main panel vs email list
+  const trackerPanel = document.getElementById('tracker-panel');
+  const listArea = document.getElementById('list-area');
+  const topbar = document.querySelector('.topbar');
+  if (tab === 'tracker') {
+    if (trackerPanel) { trackerPanel.style.display = 'flex'; }
+    if (listArea) listArea.style.display = 'none';
+    if (topbar) topbar.style.display = 'none';
+  } else {
+    if (trackerPanel) { trackerPanel.style.display = 'none'; }
+    if (listArea) listArea.style.display = '';
+    if (topbar) topbar.style.display = '';
+  }
+  if (tab === 'profile') renderProfile();
+}
+
+function setUni(name) {
+  document.getElementById('new-uni').value = name;
+  updateLookupBtn();
+}
+
+function updateLookupBtn() {
+  const uni = document.getElementById('new-uni').value.trim();
+  const key = document.getElementById('api-key').value.trim();
+  document.getElementById('lookup-btn').disabled = !uni || !key;
+}
+
+function renderProfList() {
+  const list = document.getElementById('prof-list');
+  const byUni = {};
+  let hiddenCount = 0;
+  professors.forEach((p, i) => {
+    if (emailedProfEmails.has(p.email)) { hiddenCount++; return; }
+    if (!byUni[p.university]) byUni[p.university] = [];
+    byUni[p.university].push({ p, i });
+  });
+
+  let html = '';
+  for (const [uni, profs] of Object.entries(byUni)) {
+    html += `<div class="divider">${uni}</div>`;
+    for (const { p, i } of profs) {
+      html += `
+        <div class="prof-item ${selected.has(i) ? 'selected' : ''}" onclick="toggleProf(${i})" id="pitem-${i}">
+          <div class="prof-check">${selected.has(i) ? '✓' : ''}</div>
+          <div class="prof-info">
+            <div class="prof-name">${p.name}</div>
+            <div class="prof-area">${p.area.substring(0, 60)}${p.area.length > 60 ? '…' : ''}</div>
+          </div>
+          <button class="prof-delete" onclick="event.stopPropagation(); deleteProf(${i})" title="Remove">✕</button>
+        </div>`;
+    }
+  }
+
+  if (hiddenCount > 0) {
+    html += `<div style="padding:8px 10px 4px;font-size:10px;color:var(--text3);font-family:var(--mono);">
+      ${hiddenCount} professor${hiddenCount !== 1 ? 's' : ''} hidden (already emailed)
+      <button onclick="showEmailedProfs()" style="background:none;border:none;color:var(--accent);font-size:10px;cursor:pointer;padding:0 0 0 4px;font-family:var(--mono);">show</button>
+    </div>`;
+  }
+
+  list.innerHTML = html || '<div style="padding:8px;font-size:12px;color:var(--text3);">No professors added yet.</div>';
+  const visible = professors.length - hiddenCount;
+  document.getElementById('prof-count-label').textContent = `${visible} professor${visible !== 1 ? 's' : ''}`;
+}
+
+function showEmailedProfs() {
+  emailedProfEmails.clear();
+  renderProfList();
+  showToast('Showing all professors', '');
+}
+
+function toggleProf(i) {
+  if (selected.has(i)) selected.delete(i);
+  else selected.add(i);
+  renderProfList();
+  updateStats();
+  updateGenBtn();
+}
+
+function toggleAll() {
+  if (selected.size === professors.length) selected.clear();
+  else professors.forEach((_, i) => selected.add(i));
+  renderProfList();
+  updateStats();
+  updateGenBtn();
+}
+
+function deleteProf(i) {
+  professors.splice(i, 1);
+  // Rebuild selected set with shifted indices
+  const newSelected = new Set();
+  selected.forEach(s => {
+    if (s < i) newSelected.add(s);
+    else if (s > i) newSelected.add(s - 1);
+  });
+  selected = newSelected;
+  renderProfList();
+  updateStats();
+  updateGenBtn();
+  saveState();
+  showToast('Professor removed', '');
+}
+
+function addProfessor() {
+  const name = document.getElementById('new-name').value.trim();
+  const email = document.getElementById('new-email').value.trim();
+  const uni = document.getElementById('new-uni').value.trim();
+  const area = document.getElementById('new-area').value.trim();
+
+  if (!name || !email || !uni || !area) {
+    showToast('Fill in all fields', 'error');
+    return;
+  }
+
+  professors.push({ name, email, university: uni, area });
+  saveState();
+  document.getElementById('new-name').value = '';
+  document.getElementById('new-email').value = '';
+  document.getElementById('new-area').value = '';
+
+  renderProfList();
+  updateStats();
+  updateGenBtn();
+  showToast(`Added ${name}`, 'success');
+  switchTab('list');
+}
+
+// ── Lookup engine ────────────────────────────────────────────────────────────
+// Two passes. Pass 1 mines the department faculty directory, which usually
+// carries names, areas and emails together — cheapest possible source. Pass 2
+// only chases the names that came back without an email, one small call each.
+// Nothing is ever pattern-guessed: no source URL means the card gets flagged.
+
+const LOOKUP_MODEL       = 'claude-sonnet-5';
+const LOOKUP_TARGET      = 24;   // professors to aim for per university
+const LOOKUP_MAX_SEARCH  = 14;   // search budget for the discovery pass
+const VERIFY_MAX_SEARCH  = 3;    // search budget per missing email
+const VERIFY_CONCURRENCY = 4;    // parallel verification calls
+const VERIFY_CAP         = 16;   // never fire more than this many verify calls
+
+// web_search_20260318 runs searches through code execution and filters pages
+// before they hit the context window, which is a large input-token saving on
+// directory pages. response_inclusion:'excluded' also stops the raw page text
+// being echoed back to the browser. If the account or model can't do it, the
+// API 400s and we silently drop to basic search.
+let SEARCH_MODERN = true;
+
+function searchTool(maxUses) {
+  return SEARCH_MODERN
+    ? { type: 'web_search_20260318', name: 'web_search', max_uses: maxUses, response_inclusion: 'excluded' }
+    : { type: 'web_search_20250305', name: 'web_search', max_uses: maxUses };
+}
+
+function legacyBody(body) {
+  if (!body.tools) return body;
+  return { ...body, tools: body.tools.map(t =>
+    t.name === 'web_search'
+      ? { type: 'web_search_20250305', name: 'web_search', max_uses: t.max_uses }
+      : t) };
+}
+
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+async function claudeCall(key, body, retries = 3) {
+  let payload = body;
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (res.ok) return res.json();
+    const errText = await res.text();
+
+    // Dynamic filtering unsupported here -> fall back once, quietly.
+    if (SEARCH_MODERN && res.status === 400 &&
+        /allowed_callers|web_search_2026|code_execution|programmatic/i.test(errText)) {
+      SEARCH_MODERN = false;
+      payload = legacyBody(payload);
+      continue;
+    }
+    if ((res.status === 429 || res.status >= 500) && attempt < retries) {
+      await sleep(1500 * Math.pow(2, attempt));
+      continue;
+    }
+    throw new Error(`API ${res.status}: ${errText.slice(0, 140)}`);
+  }
+}
+
+// Server-side search can pause a long turn; resend the assistant message
+// untouched to continue it. Text is accumulated across every hop.
+async function searchRun(key, body, onTick) {
+  const messages = [...body.messages];
+  let text = '', searches = 0;
+  for (let hop = 0; hop < 6; hop++) {
+    const data = await claudeCall(key, { ...body, messages });
+    searches += (data.usage && data.usage.server_tool_use &&
+                 data.usage.server_tool_use.web_search_requests) || 0;
+    text += (data.content || [])
+      .filter(b => b.type === 'text').map(b => b.text).join('\n') + '\n';
+    if (onTick) onTick(searches);
+    if (data.stop_reason !== 'pause_turn') return { text, searches };
+    messages.push({ role: 'assistant', content: data.content });
+  }
+  return { text, searches };
+}
+
+// Search responses interleave text, server_tool_use and result blocks, and the
+// model often narrates before answering — so scan for the JSON rather than
+// assuming it is content[0].
+function extractJSON(text, open = '[', close = ']') {
+  const clean = String(text).replace(/```json/gi, '').replace(/```/g, '');
+  const end = clean.lastIndexOf(close);
+  if (end === -1) throw new Error('no JSON in response');
+  for (let i = clean.indexOf(open); i !== -1 && i < end; i = clean.indexOf(open, i + 1)) {
+    try { return JSON.parse(clean.slice(i, end + 1)); } catch (_) {}
+  }
+  throw new Error('malformed JSON in response');
+}
+
+const EMAIL_RE = /^[^\s@,;:<>()"']+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+
+function cleanEmail(raw) {
+  let e = String(raw == null ? '' : raw).trim().toLowerCase();
+  if (!e || ['null','none','n/a','na','unknown','not found'].includes(e)) return '';
+  e = e.replace(/^mailto:/, '').replace(/[<>]/g, '');
+  return EMAIL_RE.test(e) ? e : '';
+}
+
+function cleanUrl(raw) {
+  const u = String(raw == null ? '' : raw).trim();
+  return /^https?:\/\/\S+$/i.test(u) ? u : '';
+}
+
+function normName(n) {
+  return String(n).toLowerCase()
+    .replace(/^(dr|prof|professor)\.?\s+/, '')
+    .replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function sanitizeProf(p, uni) {
+  const name = String((p && p.name) || '').trim();
+  if (!name || name.length > 80) return null;
+  const email = cleanEmail(p.email);
+  const source = cleanUrl(p.source);
+  return {
+    name,
+    email,
+    source,
+    university: uni,
+    area: String(p.area || '').trim() || 'Research area not listed',
+    verified: !!(email && source),   // an email with no source is not verified
+    added: false
+  };
+}
+
+function dedupeLookup(list, uni) {
+  const haveEmail = new Set(professors.map(p => (p.email || '').toLowerCase()));
+  const haveName = new Set(professors.map(p => normName(p.name) + '|' + String(p.university || '').toLowerCase()));
+  const seen = new Set();
+  return list.filter(p => {
+    const key = normName(p.name) + '|' + uni.toLowerCase();
+    if (seen.has(key) || haveName.has(key)) return false;
+    if (p.email && haveEmail.has(p.email)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+async function runPool(items, limit, worker, onProgress) {
+  let idx = 0, done = 0;
+  async function lane() {
+    while (idx < items.length) {
+      const i = idx++;
+      try { await worker(items[i]); } catch (_) { /* leave unverified */ }
+      if (onProgress) onProgress(++done, items.length);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
+}
+
+function setLookupStatus(msg) {
+  const el = document.getElementById('lookup-status');
+  el.textContent = msg || '';
+  el.classList.toggle('show', !!msg);
+}
+
+let lookupResults = [];
+
+async function lookupProfessors() {
+  const key = document.getElementById('api-key').value.trim();
+  const uni = document.getElementById('new-uni').value.trim();
+  if (!key || !uni) return;
+
+  const btn = document.getElementById('lookup-btn');
+  const spinner = document.getElementById('lookup-spinner');
+  const btnText = document.getElementById('lookup-btn-text');
+  const resultsEl = document.getElementById('lookup-results');
+
+  btn.disabled = true;
+  spinner.style.display = 'inline-block';
+  btnText.textContent = 'Searching…';
+  resultsEl.innerHTML = '';
+  resultsEl.classList.remove('show');
+  lookupResults = [];
+  let totalSearches = 0;
+
+  try {
+    // ── Pass 1: directory sweep ───────────────────────────────────────────
+    setLookupStatus(`Searching ${uni} faculty directories…`);
+    const pass1 = await searchRun(key, {
+      model: LOOKUP_MODEL,
+      max_tokens: 6000,
+      system: buildDiscoverySystem(),
+      messages: [{ role: 'user', content: `University: ${uni}` }],
+      tools: [searchTool(LOOKUP_MAX_SEARCH)]
+    }, s => setLookupStatus(`Searching ${uni} faculty directories… ${s} searches`));
+    totalSearches += pass1.searches;
+
+    const raw = extractJSON(pass1.text);
+    if (!Array.isArray(raw)) throw new Error('unexpected response shape');
+
+    lookupResults = dedupeLookup(
+      raw.map(p => sanitizeProf(p, uni)).filter(Boolean), uni);
+
+    if (!lookupResults.length) {
+      resultsEl.innerHTML = '<div style="font-size:11px;color:var(--text3);padding:4px 0;">No new professors found. Try a more specific school name, e.g. "Georgia Tech Aerospace Engineering".</div>';
+      resultsEl.classList.add('show');
+      setLookupStatus(`${totalSearches} searches · nothing new`);
+      return;
+    }
+    renderLookupResults();   // show pass-1 hits immediately
+
+    // ── Pass 2: chase missing emails, best overlap first ──────────────────
+    const missing = lookupResults.filter(p => !p.email).slice(0, VERIFY_CAP);
+    if (missing.length) {
+      setLookupStatus(`${lookupResults.length} found · verifying ${missing.length} emails… 0/${missing.length}`);
+      await runPool(missing, VERIFY_CONCURRENCY, async (p) => {
+        const r = await searchRun(key, {
+          model: LOOKUP_MODEL,
+          max_tokens: 400,
+          system: buildVerifySystem(),
+          messages: [{ role: 'user', content: `${p.name} — ${uni}` }],
+          tools: [searchTool(VERIFY_MAX_SEARCH)]
+        });
+        totalSearches += r.searches;
+        const hit = extractJSON(r.text, '{', '}');
+        p.email = cleanEmail(hit.email);
+        p.source = cleanUrl(hit.source);
+        p.verified = !!(p.email && p.source);
+        renderLookupResults();
+      }, (done, total) => {
+        setLookupStatus(`${lookupResults.length} found · verifying emails… ${done}/${total}`);
+      });
+    }
+
+    const verified = lookupResults.filter(p => p.verified).length;
+    setLookupStatus(`${verified}/${lookupResults.length} verified · ${totalSearches} searches (~$${(totalSearches * 0.01).toFixed(2)})`);
+    renderLookupResults();
+
+  } catch (e) {
+    showToast('Lookup failed: ' + e.message, 'error');
+    setLookupStatus('Failed: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+    btnText.textContent = 'Find professors at this university';
+  }
+}
+
+function renderLookupResults() {
+  const el = document.getElementById('lookup-results');
+  const list = lookupResults;
+  const addable = list.filter(p => p.verified && !p.added).length;
+
+  el.innerHTML = `
+    <div class="lookup-summary">
+      <span>${list.length} found · ${list.filter(p => p.verified).length} verified</span>
+      <button onclick="addAllVerified()" ${addable ? '' : 'disabled'}>Add ${addable} verified</button>
+    </div>` +
+    list.map((p, i) => {
+      const badge = p.verified
+        ? '<span class="tag tag-ok">verified</span>'
+        : (p.email ? '<span class="tag tag-warn">no source</span>'
+                   : '<span class="tag tag-warn">no email</span>');
+      return `
+      <div class="lookup-result ${p.added ? 'added' : ''} ${p.verified ? '' : 'unverified'}"
+           onclick="addLookupResult(${i})" data-idx="${i}">
+        <div class="lookup-result-name">${escHtml(p.name)} ${badge}</div>
+        <div class="lookup-result-area">${escHtml(p.area)}</div>
+        <div class="lookup-result-email ${p.email ? 'found' : ''}">${p.email ? escHtml(p.email) : '— click to fill in manually —'}</div>
+        ${p.source ? `<a class="lookup-result-src" href="${escHtml(p.source)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">source ↗</a>` : ''}
+      </div>`;
+    }).join('');
+  el.classList.add('show');
+}
+
+function addLookupResult(i) {
+  const p = lookupResults[i];
+  if (!p || p.added) return;
+
+  // No email found: hand it to the manual form rather than inventing one.
+  if (!p.email) {
+    document.getElementById('new-name').value = p.name;
+    document.getElementById('new-area').value = p.area;
+    document.getElementById('new-email').focus();
+    showToast('Paste the email above — none was found on any page', '');
+    return;
+  }
+
+  professors.push({ name: p.name, email: p.email, university: p.university, area: p.area, source: p.source });
+  p.added = true;
+  saveState();
+  renderProfList();
+  updateStats();
+  updateGenBtn();
+  renderLookupResults();
+  showToast(`Added ${p.name}`, 'success');
+}
+
+function addAllVerified() {
+  const batch = lookupResults.filter(p => p.verified && !p.added);
+  batch.forEach(p => {
+    professors.push({ name: p.name, email: p.email, university: p.university, area: p.area, source: p.source });
+    p.added = true;
+  });
+  saveState();
+  renderProfList();
+  updateStats();
+  updateGenBtn();
+  renderLookupResults();
+  showToast(`Added ${batch.length} professor${batch.length !== 1 ? 's' : ''}`, 'success');
+}
+
+function checkKey() {
+  const key = document.getElementById('api-key').value.trim();
+  const status = document.getElementById('api-status');
+  if (key.startsWith('sk-ant-') && key.length > 20) {
+    status.className = 'api-status ok';
+    status.innerHTML = '<span class="dot"></span> Key looks valid';
+  } else if (key.length > 0) {
+    status.className = 'api-status err';
+    status.innerHTML = '<span class="dot"></span> Should start with sk-ant-';
+  } else {
+    status.className = 'api-status';
+    status.innerHTML = '<span class="dot"></span> Enter your key to begin';
+  }
+  updateGenBtn();
+  updateLookupBtn();
+}
+
+function updateGenBtn() {
+  const key = document.getElementById('api-key').value.trim();
+  const hasKey = key.startsWith('sk-ant-') && key.length > 20;
+  const profileOk = isProfileComplete();
+  document.getElementById('gen-btn').disabled = !hasKey || selected.size === 0 || generating || !profileOk;
+  if (!profileOk) {
+    document.getElementById('gen-btn').title = 'Complete your profile first (My Profile tab)';
+  } else {
+    document.getElementById('gen-btn').title = '';
+  }
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = selected.size;
+  const genCount = Object.values(emails).filter(e => e && !e.error).length;
+  document.getElementById('stat-gen').textContent = genCount;
+  document.getElementById('stat-sent').textContent = sentCount;
+  const total = [...selected].length;
+  const pct = total > 0 ? Math.round((genCount / total) * 100) : 0;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `${genCount} / ${total}`;
+  document.getElementById('draft-all-btn').disabled = genCount === 0;
+  const exportBtn = document.getElementById('export-btn'); if (exportBtn) exportBtn.disabled = genCount === 0;
+}
+
+async function startGeneration() {
+  const key = document.getElementById('api-key').value.trim();
+  if (!key) return;
+  if (!isProfileComplete()) {
+    showToast('Complete your profile first!', 'error');
+    switchTab('profile');
+    return;
+  }
+  generating = true;
+  emails = {};
+  sentCount = 0;
+  updateGenBtn();
+
+  const profs = [...selected].map(i => ({ idx: i, prof: professors[i] }));
+  renderEmailList(profs);
+
+  for (const { idx, prof } of profs) {
+    await generateEmail(idx, prof, key);
+  }
+
+  generating = false;
+  updateGenBtn();
+  showToast('All emails generated!', 'success');
+}
+
+function renderEmailList(profs) {
+  const area = document.getElementById('list-area');
+  area.innerHTML = profs.map(({ idx, prof }, i) => `
+    <div class="email-row" id="row-${idx}" onclick="openPreview(${idx})">
+      <div class="row-idx">${String(i + 1).padStart(2, '0')}</div>
+      <div class="row-info">
+        <div class="row-name">${prof.name}</div>
+        <div class="row-uni">${prof.university}</div>
+        <div class="row-subject" id="row-subject-${idx}">—</div>
+        <div class="row-email-addr">${prof.email}</div>
+      </div>
+      <span class="badge badge-pending" id="row-badge-${idx}">pending</span>
+      <button class="btn btn-sm btn-green" id="row-draft-btn-${idx}" onclick="event.stopPropagation(); draftOne(${idx})" disabled>Draft</button>
+    </div>
+  `).join('');
+}
+
+async function generateEmail(idx, prof, key, extraInstructions = '') {
+  setBadge(idx, 'gen', '<span class="pulse">●</span> writing');
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: LOOKUP_MODEL,
+        max_tokens: 800,
+        system: buildSystemPrompt(),
+        messages: [{
+          role: 'user',
+          content: `Professor: ${prof.name}\nUniversity: ${prof.university}\nEmail: ${prof.email}\nResearch: ${prof.area}\n\n${buildStudentBio()}${extraInstructions ? '\n\nAdditional instructions for this email: ' + extraInstructions : ''}`
+        }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+    const parsed = extractJSON(text, '{', '}');
+
+    emails[idx] = { prof, subject: parsed.subject, body: parsed.body, idx, sent: false };
+    setBadge(idx, 'ready', '● ready');
+    const subjectEl = document.getElementById(`row-subject-${idx}`);
+    if (subjectEl) subjectEl.textContent = parsed.subject;
+    const draftBtn = document.getElementById(`row-draft-btn-${idx}`);
+    if (draftBtn) draftBtn.disabled = false;
+
+  } catch (e) {
+    emails[idx] = { prof, error: true, idx };
+    setBadge(idx, 'err', '✕ error');
+  }
+  updateStats();
+}
+
+function setBadge(idx, cls, html) {
+  const b = document.getElementById(`row-badge-${idx}`);
+  if (b) { b.className = `badge badge-${cls}`; b.innerHTML = html; }
+}
+
+function openPreview(idx) {
+  const e = emails[idx];
+  if (!e) return;
+  currentIdx = idx;
+  document.getElementById('preview-name').textContent = e.prof.name;
+  document.getElementById('preview-uni').textContent = e.prof.university;
+  document.getElementById('preview-email-addr').textContent = e.prof.email;
+  document.getElementById('pmeta-to').textContent = e.prof.email;
+  document.getElementById('pmeta-area').textContent = e.prof.area.substring(0, 70) + '…';
+  document.getElementById('preview-subject').value = e.subject || '';
+  document.getElementById('preview-body').value = e.body || (e.error ? 'Generation failed. Click Regenerate.' : 'Generating…');
+  document.querySelectorAll('.email-row').forEach(r => r.classList.remove('active'));
+  const row = document.getElementById(`row-${idx}`);
+  if (row) row.classList.add('active');
+  document.getElementById('preview-panel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closePreview() {
+  if (currentIdx !== null && emails[currentIdx]) {
+    emails[currentIdx].subject = document.getElementById('preview-subject').value;
+    emails[currentIdx].body = document.getElementById('preview-body').value;
+    const subjectEl = document.getElementById(`row-subject-${currentIdx}`);
+    if (subjectEl) subjectEl.textContent = emails[currentIdx].subject;
+  }
+  document.getElementById('preview-panel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+  document.querySelectorAll('.email-row').forEach(r => r.classList.remove('active'));
+  currentIdx = null;
+}
+
+async function draftCurrent() {
+  if (currentIdx === null) return;
+  emails[currentIdx].subject = document.getElementById('preview-subject').value;
+  emails[currentIdx].body = document.getElementById('preview-body').value;
+  await draftOne(currentIdx);
+}
+
+async function draftOne(idx) {
+  const e = emails[idx];
+  if (!e || e.error) return;
+  setBadge(idx, 'gen', '<span class="pulse">●</span> saving');
+  try {
+    await createGmailDraft(e.prof.email, e.subject, e.body);
+    emails[idx].sent = true;
+    sentCount++;
+    emailedProfEmails.add(e.prof.email);
+    setBadge(idx, 'sent', '✓ sent to drafts');
+    const btn = document.getElementById(`row-draft-btn-${idx}`);
+    if (btn) { btn.textContent = 'Done'; btn.disabled = true; }
+    updateStats();
+    renderProfList();
+    saveState();
+    showToast(`Opened Gmail compose for ${e.prof.name}`, 'success');
+  } catch(err) {
+    setBadge(idx, 'err', '✕ failed');
+    showToast('Failed: ' + err.message, 'error');
+  }
+}
+
+async function draftAll() {
+  const ready = Object.values(emails).filter(e => e && !e.error && !e.sent);
+  if (!ready.length) { showToast('No emails ready', 'error'); return; }
+  document.getElementById('draft-all-btn').disabled = true;
+  for (const e of ready) { await draftOne(e.idx); await sleep(400); }
+  document.getElementById('draft-all-btn').disabled = false;
+}
+
+async function regenerateCurrent() {
+  if (currentIdx === null) return;
+  const key = document.getElementById('api-key').value.trim();
+  if (!key) { showToast('Enter API key first', 'error'); return; }
+  const instructions = document.getElementById('regen-instructions').value.trim();
+  document.getElementById('preview-body').value = 'Regenerating…';
+  await generateEmail(currentIdx, professors[currentIdx], key, instructions);
+  const e = emails[currentIdx];
+  if (e && !e.error) {
+    document.getElementById('preview-subject').value = e.subject;
+    document.getElementById('preview-body').value = e.body;
+    document.getElementById('regen-instructions').value = '';
+  }
+}
+
+async function createGmailDraft(to, subject, body) {
+  const params = new URLSearchParams({ to, su: subject, body });
+  window.open('https://mail.google.com/mail/?view=cm&fs=1&' + params.toString(), '_blank');
+  return Promise.resolve();
+}
+
+function exportForClaude() {
+  const ready = Object.values(emails).filter(e => e && !e.error);
+  if (!ready.length) { showToast('No emails to export', 'error'); return; }
+  const payload = ready.map(e => ({
+    to: e.prof.email,
+    name: e.prof.name,
+    university: e.prof.university,
+    subject: e.subject,
+    body: e.body
+  }));
+  const text = 'CREATE_GMAIL_DRAFTS::' + JSON.stringify(payload);
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('Copied! Paste into Claude chat.', 'success');
+  }).catch(() => {
+    // fallback: show in a prompt box
+    window.prompt('Copy this and paste into Claude:', text);
+  });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+
+// ── Gmail Sync ───────────────────────────────────────────────────────────────
+// Sync works by sending a GMAIL_SYNC_REQUEST into the Claude chat.
+// Claude (in the chat) has Gmail connected, looks up each professor, and
+// responds with GMAIL_SYNC_RESULT::{...} which the artifact reads back.
+
+function syncFromGmail() {
+  if (!trackerData.length) { showToast('No professors in tracker yet', 'error'); return; }
+
+  const toSync = trackerData.filter(t => t.status !== 'accepted' && t.status !== 'declined');
+  if (!toSync.length) { showToast('Nothing to sync — all resolved', ''); return; }
+
+  const payload = toSync.map(t => ({ id: t.id, name: t.name, email: t.email }));
+
+  const btn = document.getElementById('gmail-sync-btn');
+  const statusEl = document.getElementById('gmail-sync-status');
+  btn.disabled = true;
+  statusEl.textContent = 'Waiting for Claude to check Gmail…';
+
+  window._gmailSyncPending = true;
+  window._gmailSyncBtn = btn;
+  window._gmailSyncStatus = statusEl;
+
+  const message = 'GMAIL_SYNC_REQUEST::' + JSON.stringify(payload);
+  if (typeof sendPrompt === 'function') {
+    sendPrompt(message);
+  } else {
+    navigator.clipboard.writeText(message).catch(() => {});
+    showToast('Paste the copied message into the Claude chat to sync', '');
+    btn.disabled = false;
+    statusEl.textContent = '';
+  }
+}
+
+function applyGmailSyncResult(resultJson) {
+  const btn = window._gmailSyncBtn || document.getElementById('gmail-sync-btn');
+  const statusEl = window._gmailSyncStatus || document.getElementById('gmail-sync-status');
+  window._gmailSyncPending = false;
+
+  let results;
+  try { results = JSON.parse(resultJson); } catch(e) {
+    showToast('Sync response was malformed', 'error');
+    btn.disabled = false;
+    statusEl.textContent = '';
+    return;
+  }
+
+  let updated = 0;
+  for (const r of results) {
+    const row = trackerData.find(t => t.id === r.id);
+    if (!row) continue;
+    let newStatus = row.status;
+    if (r.status === 'accepted') newStatus = 'accepted';
+    else if (r.status === 'talking') newStatus = 'talking';
+    else if (r.status === 'no_reply') newStatus = 'waiting';
+    if (newStatus !== row.status || r.summary) {
+      row.status = newStatus;
+      if (r.summary) row.notes = r.summary;
+      updated++;
+    }
+  }
+
+  btn.disabled = false;
+  statusEl.textContent = updated ? `Updated ${updated} professor${updated !== 1 ? 's' : ''}` : 'All statuses up to date';
+  setTimeout(() => { statusEl.textContent = ''; }, 4000);
+  renderTracker();
+  if (updated) saveState();
+  showToast(updated ? `Gmail sync: updated ${updated} statuses` : 'Gmail sync complete — no changes', updated ? 'success' : '');
+}
+
+window.applyGmailSyncResult = applyGmailSyncResult;
+// ── Tracker ─────────────────────────────────────────────────────────────────
+// (trackerData, trackerFilterStatus, trackerFilterUni declared above)
+
+const STATUS_OPTIONS = ['emailed','waiting','talking','accepted','declined'];
+const STATUS_LABELS = { emailed:'Emailed', waiting:'Waiting', talking:'In Talks', accepted:'Accepted', declined:'Declined' };
+
+function addSelectedToTracker() {
+  const ready = Object.values(emails).filter(e => e && !e.error);
+  if (!ready.length) { showToast('No generated emails to add', 'error'); return; }
+  let added = 0;
+  for (const e of ready) {
+    const exists = trackerData.find(t => t.email === e.prof.email);
+    if (!exists) {
+      trackerData.push({
+        id: Date.now() + Math.random(),
+        name: e.prof.name,
+        email: e.prof.email,
+        university: e.prof.university,
+        status: 'emailed',
+        notes: '',
+        dateAdded: new Date().toLocaleDateString()
+      });
+      added++;
+    }
+  }
+  renderTracker();
+  if (added) saveState();
+  showToast(added ? `Added ${added} professors to tracker` : 'All already in tracker', added ? 'success' : '');
+}
+
+function removeFromTracker(id) {
+  trackerData = trackerData.filter(t => t.id !== id);
+  renderTracker();
+  saveState();
+}
+
+function updateTrackerStatus(id, status) {
+  const row = trackerData.find(t => t.id === id);
+  if (row) { row.status = status; renderTracker(); saveState(); }
+}
+
+function updateTrackerNotes(id, notes) {
+  const row = trackerData.find(t => t.id === id);
+  if (row) { row.notes = notes; saveState(); }
+}
+
+function renderTrackerFilters() {
+  const unis = [...new Set(trackerData.map(t => t.university))];
+  let html = '<span style="font-size:11px;color:var(--text3);margin-right:4px;">Status:</span>';
+  ['all', ...STATUS_OPTIONS].forEach(s => {
+    const label = s === 'all' ? 'All' : STATUS_LABELS[s];
+    html += `<div class="filter-pill ${trackerFilterStatus === s ? 'active' : ''}" onclick="setTrackerFilter('status','${s}')">${label}</div>`;
+  });
+  if (unis.length > 1) {
+    html += '<span style="font-size:11px;color:var(--text3);margin-left:8px;margin-right:4px;">University:</span>';
+    ['all', ...unis].forEach(u => {
+      const short = u.replace('University of ','').replace(' University','');
+      html += `<div class="filter-pill ${trackerFilterUni === u ? 'active' : ''}" onclick="setTrackerFilter('uni','${u}')">${short}</div>`;
+    });
+  }
+  document.getElementById('tracker-filters').innerHTML = html;
+}
+
+function setTrackerFilter(type, val) {
+  if (type === 'status') trackerFilterStatus = val;
+  else trackerFilterUni = val;
+  renderTracker();
+}
+
+function renderTracker() {
+  // Stats
+  document.getElementById('ts-total').textContent = trackerData.length;
+  document.getElementById('ts-emailed').textContent = trackerData.filter(t => t.status === 'emailed').length;
+  document.getElementById('ts-waiting').textContent = trackerData.filter(t => t.status === 'waiting').length;
+  document.getElementById('ts-talking').textContent = trackerData.filter(t => t.status === 'talking').length;
+  document.getElementById('ts-accepted').textContent = trackerData.filter(t => t.status === 'accepted').length;
+
+  renderTrackerFilters();
+
+  // Filter rows
+  let rows = trackerData;
+  if (trackerFilterStatus !== 'all') rows = rows.filter(t => t.status === trackerFilterStatus);
+  if (trackerFilterUni !== 'all') rows = rows.filter(t => t.university === trackerFilterUni);
+
+  const tbody = document.getElementById('tracker-tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text3);text-align:center;padding:32px;">No entries match the current filters.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(t => `
+    <tr>
+      <td>
+        <div style="font-weight:500;color:var(--text);font-size:12px;">${t.name}</div>
+        <div style="font-size:10px;color:var(--text3);font-family:var(--mono);">${t.email}</div>
+      </td>
+      <td style="font-size:11px;color:var(--accent-text);font-family:var(--mono);">${t.university.replace('University of ','U. of ')}</td>
+      <td>
+        <select class="status-select s-${t.status}" onchange="updateTrackerStatus(${t.id}, this.value); this.className='status-select s-'+this.value;">
+          ${STATUS_OPTIONS.map(s => `<option value="${s}" ${t.status===s?'selected':''}>${STATUS_LABELS[s]}</option>`).join('')}
+        </select>
+      </td>
+      <td><input class="notes-input" type="text" value="${t.notes.replace(/"/g,'&quot;')}" placeholder="Add notes…" onblur="updateTrackerNotes(${t.id}, this.value)" /></td>
+      <td><button class="prof-delete" style="opacity:1;" onclick="removeFromTracker(${t.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function exportTracker() {
+  const json = JSON.stringify(trackerData, null, 2);
+  navigator.clipboard.writeText(json).then(() => showToast('Tracker JSON copied!', 'success'))
+    .catch(() => window.prompt('Copy your tracker data:', json));
+}
+
+function importTracker() {
+  const raw = document.getElementById('import-json').value.trim();
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error();
+    trackerData = parsed;
+    renderTracker();
+    saveState();
+    document.getElementById('import-json').value = '';
+    showToast(`Imported ${trackerData.length} entries`, 'success');
+  } catch {
+    showToast('Invalid JSON — paste exported tracker data', 'error');
+  }
+}
+// ────────────────────────────────────────────────────────────────────────────
+
+init();
+</script>
+
+<div style="position:fixed; bottom:0; left:0; right:0; padding:7px 24px; background:var(--surface); border-top:1px solid var(--border); font-size:11px; color:var(--text3); display:flex; justify-content:space-between; align-items:center; z-index:200;">
+  <span>
+    <strong style="color:var(--text2);">Gmail Drafts:</strong>
+    Clicking "Save to Gmail Drafts" opens Gmail compose in your browser, pre-filled and ready to send.
+  </span>
+  <span style="font-family:var(--mono);">research-outreach-agent v4.0</span>
+</div>
+
+</body>
+</html>
